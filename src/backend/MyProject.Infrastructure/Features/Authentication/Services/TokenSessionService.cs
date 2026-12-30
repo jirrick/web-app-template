@@ -48,6 +48,17 @@ internal interface ITokenSessionService
         string refreshToken, bool useCookies, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Finds the user whose session a refresh token belongs to, without using the token up.
+    /// </summary>
+    /// <param name="refreshToken">The plaintext refresh token.</param>
+    /// <returns>The user's id, or <c>null</c> when the token is missing, unknown, revoked or expired.</returns>
+    /// <remarks>
+    /// A token that was already rotated still counts: its session is alive, and a caller that ends the session must
+    /// not be refused because another tab refreshed first. Not cancellable, like the revocation that follows.
+    /// </remarks>
+    Task<Guid?> FindSessionUserIdAsync(string? refreshToken);
+
+    /// <summary>
     /// Revokes all active refresh tokens and open two-factor challenges for a user, updates the security stamp
     /// to invalidate existing JWTs, and clears the security stamp cache.
     /// Deliberately not cancellable: a client disconnect must not abort a revocation.
@@ -247,6 +258,23 @@ internal class TokenSessionService(
         }
 
         return Result<AuthenticationOutput>.Success(CompleteIssuance(issued, storedToken, useCookies, utcNow));
+    }
+
+    /// <inheritdoc />
+    public async Task<Guid?> FindSessionUserIdAsync(string? refreshToken)
+    {
+        if (string.IsNullOrEmpty(refreshToken))
+        {
+            return null;
+        }
+
+        var hashedToken = HashHelper.Sha256(refreshToken);
+        var utcNow = timeProvider.GetUtcNow().UtcDateTime;
+
+        return await dbContext.RefreshTokens
+            .Where(rt => rt.Token == hashedToken && !rt.IsInvalidated && rt.ExpiredAt >= utcNow)
+            .Select(rt => (Guid?)rt.UserId)
+            .FirstOrDefaultAsync(CancellationToken.None);
     }
 
     /// <inheritdoc />

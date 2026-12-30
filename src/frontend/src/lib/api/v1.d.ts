@@ -135,7 +135,9 @@ export interface paths {
 		put?: never;
 		/**
 		 * Logs out the current user.
-		 * @description Logs out the current user by revoking refresh tokens and clearing authentication cookies.
+		 * @description Revokes every session of the user and clears the authentication cookies. A valid access token identifies the
+		 *     user. Without one, for example after it expired, the refresh token does: it is read from the request body, or
+		 *     from the cookie for web clients.
 		 */
 		post: operations['Auth_Logout'];
 		delete?: never;
@@ -153,7 +155,12 @@ export interface paths {
 		};
 		get?: never;
 		put?: never;
-		/** Registers a new user account. */
+		/**
+		 * Registers a new user account.
+		 * @description The answer does not tell whether the email or phone number is already used, to prevent user enumeration.
+		 *     An email that already has an account gets the same 201 with an ID that belongs to nobody: the existing account
+		 *     does not change and its owner is emailed. A phone number used by another account is left out of the new one.
+		 */
 		post: operations['Auth_Register'];
 		delete?: never;
 		options?: never;
@@ -1526,6 +1533,14 @@ export interface components {
 			 */
 			rememberMe?: boolean;
 		};
+		/** @description Request to log out. The body is optional: it is needed only by mobile/API clients whose access token expired. */
+		LogoutRequest: {
+			/**
+			 * @description The current refresh token. Used only when the request carries no valid access token. Web clients can omit it
+			 *     (will fall back to cookie).
+			 */
+			refreshToken?: null | string;
+		};
 		/** @description Represents an OAuth provider's configuration state for admin display. */
 		OAuthProviderConfigResponse: {
 			/** @description The provider identifier (e.g. "Google", "GitHub"). */
@@ -1689,7 +1704,7 @@ export interface components {
 		RegisterResponse: {
 			/**
 			 * Format: uuid
-			 * @description The unique identifier of the newly created user.
+			 * @description The unique identifier of the newly created user, or one that belongs to nobody when the email already has an account.
 			 */
 			id: string;
 		};
@@ -2633,7 +2648,11 @@ export interface operations {
 			path?: never;
 			cookie?: never;
 		};
-		requestBody?: never;
+		requestBody?: {
+			content: {
+				'application/json': null | components['schemas']['LogoutRequest'];
+			};
+		};
 		responses: {
 			/** @description Signed out: every refresh token of the user is revoked and the authentication cookies are cleared */
 			204: {
@@ -2642,7 +2661,16 @@ export interface operations {
 				};
 				content?: never;
 			};
-			/** @description If the user is not authenticated (auth_not_authenticated) */
+			/** @description If validation fails (validation_failed) */
+			400: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ProblemDetails'];
+				};
+			};
+			/** @description If there is neither a valid access token nor a valid refresh token (auth_not_authenticated); the authentication cookies are cleared anyway */
 			401: {
 				headers: {
 					[name: string]: unknown;
@@ -2684,7 +2712,7 @@ export interface operations {
 			};
 		};
 		responses: {
-			/** @description Account created: the body carries the new user's ID. No Location header is sent, because the account has no anonymously readable endpoint: sign in and use GET /api/users/me */
+			/** @description Registration accepted: the body carries the new user's ID (see the description for an email that is already used). No Location header is sent, because the account has no anonymously readable endpoint: sign in and use GET /api/users/me */
 			201: {
 				headers: {
 					[name: string]: unknown;
@@ -2693,7 +2721,7 @@ export interface operations {
 					'application/json': components['schemas']['RegisterResponse'];
 				};
 			};
-			/** @description If validation fails (validation_failed), the CAPTCHA token is rejected (auth_captcha_invalid), the account cannot be created, also when the email or phone number is taken (auth_registration_invalid), or the default role could not be assigned, in which case no account is created (auth_register_role_assign_failed) */
+			/** @description If validation fails (validation_failed), the CAPTCHA token is rejected (auth_captcha_invalid), the account cannot be created (auth_registration_invalid), or the default role could not be assigned, in which case no account is created (auth_register_role_assign_failed) */
 			400: {
 				headers: {
 					[name: string]: unknown;

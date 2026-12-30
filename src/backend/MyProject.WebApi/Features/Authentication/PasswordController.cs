@@ -19,7 +19,8 @@ namespace MyProject.WebApi.Features.Authentication;
 [Tags("Auth - Password")]
 public class PasswordController(
     IAuthenticationService authenticationService,
-    ICaptchaService captchaService) : ControllerBase
+    ICaptchaService captchaService,
+    TimeProvider timeProvider) : ControllerBase
 {
     /// <summary>
     /// Initiates a password reset flow.
@@ -41,7 +42,9 @@ public class PasswordController(
             return ProblemFactory.Create(ErrorMessages.Auth.CaptchaInvalid, ErrorType.Validation);
         }
 
-        await authenticationService.ForgotPasswordAsync(request.Email, cancellationToken);
+        // Only an existing account gets a token and an email, which takes longer than doing nothing
+        await ResponseTimeFloor.RunAsync(timeProvider,
+            () => authenticationService.ForgotPasswordAsync(request.Email, cancellationToken));
         return NoContent();
     }
 
