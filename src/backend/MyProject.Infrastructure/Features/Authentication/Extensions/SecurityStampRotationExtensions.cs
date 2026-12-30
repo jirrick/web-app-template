@@ -141,6 +141,12 @@ internal static class SecurityStampRotationExtensions
         /// <see cref="CommitRoleChangeAsync"/>, which restarts the change from fresh rows. Saved
         /// holders are detached, so the change tracker stays small for a widely held role.
         /// </para>
+        /// <para>
+        /// The role row is locked before the holders are read. Adding a holder needs a share of that lock (the
+        /// foreign key check), so an assignment either committed before and is rotated here, or waits until
+        /// this transaction ends and gets the role as it is then. Without the lock, a user assigned in between
+        /// could keep an access token with the role's old permissions until it expires.
+        /// </para>
         /// </summary>
         /// <param name="roleId">The role whose holders are rotated.</param>
         /// <param name="cancellationToken">A token to cancel the rotation before it commits.</param>
@@ -151,6 +157,13 @@ internal static class SecurityStampRotationExtensions
         public async Task<IReadOnlyList<Guid>> RotateRoleHolderStampsAsync(Guid roleId,
             CancellationToken cancellationToken)
         {
+            // The InMemory test provider has no row locks
+            if (dbContext.Database.IsRelational())
+            {
+                await dbContext.Database.ExecuteSqlAsync(
+                    $"SELECT 1 FROM auth.\"Roles\" WHERE \"Id\" = {roleId} FOR UPDATE", cancellationToken);
+            }
+
             var holderIds = await dbContext.UserRoles
                 .Where(ur => ur.RoleId == roleId)
                 .Select(ur => ur.UserId)
