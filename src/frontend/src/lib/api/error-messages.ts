@@ -38,7 +38,6 @@ export const defaultErrorMessages: ErrorMessagesByCode = {
 	user_not_authenticated: m.auth_sessionExpired_description,
 	user_not_found: m.error_userNotFound,
 	user_delete_invalid_password: m.settings_deleteAccount_invalidPassword,
-	user_phone_number_taken: m.profile_personalInfo_phoneNumberTaken,
 	user_update_failed: m.profile_personalInfo_updateError,
 	user_delete_failed: m.settings_deleteAccount_error,
 	user_last_superuser_cannot_delete: m.settings_deleteAccount_lastSuperuser,

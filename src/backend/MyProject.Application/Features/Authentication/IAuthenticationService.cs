@@ -41,8 +41,8 @@ public interface IAuthenticationService
     Task<Result<AuthenticationOutput>> CompleteTwoFactorRecoveryLoginAsync(string challengeToken, string recoveryCode, bool useCookies, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Registers a new user. A taken email succeeds too, with an id that belongs to nobody, and its owner is emailed;
-    /// a taken phone number is left out of the new account. Neither is reported, to prevent user enumeration.
+    /// Registers a new user. A taken email succeeds too, with an id that belongs to nobody, and its owner is emailed,
+    /// to prevent user enumeration.
     /// </summary>
     /// <param name="input">The registration input.</param>
     /// <param name="cancellationToken">A cancellation token.</param>

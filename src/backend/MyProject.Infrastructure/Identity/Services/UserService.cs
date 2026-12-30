@@ -110,16 +110,10 @@ internal sealed class UserService(
             return Result<UserOutput>.Failure(ErrorMessages.User.NotFound);
         }
 
-        var normalizedPhone = PhoneNumberHelper.Normalize(input.PhoneNumber);
-
-        if (normalizedPhone is not null && await IsPhoneNumberTakenAsync(normalizedPhone, excludeUserId: userId.Value))
-        {
-            return Result<UserOutput>.Failure(ErrorMessages.User.PhoneNumberTaken);
-        }
-
         user.FirstName = input.FirstName;
         user.LastName = input.LastName;
-        user.PhoneNumber = normalizedPhone;
+        // Phone numbers are not verified, so they are not unique: refusing a used one would tell whose number it is
+        user.PhoneNumber = PhoneNumberHelper.Normalize(input.PhoneNumber);
         user.Bio = input.Bio;
 
         var result = await userManager.UpdateAsync(user);
@@ -419,16 +413,4 @@ internal sealed class UserService(
         permissions.Contains(AppPermissions.Wildcard)
             ? AppPermissions.All
             : permissions.ToList();
-
-    /// <summary>
-    /// Checks whether any existing user already has the given normalized phone number.
-    /// </summary>
-    private async Task<bool> IsPhoneNumberTakenAsync(string normalizedPhone, Guid excludeUserId)
-    {
-        return await userManager.Users
-            .AnyAsync(u =>
-                u.PhoneNumber != null
-                && u.PhoneNumber == normalizedPhone
-                && u.Id != excludeUserId);
-    }
 }

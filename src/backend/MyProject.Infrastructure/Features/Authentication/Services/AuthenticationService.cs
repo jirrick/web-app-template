@@ -294,14 +294,6 @@ internal class AuthenticationService(
     {
         var normalizedPhone = PhoneNumberHelper.Normalize(input.PhoneNumber);
 
-        if (normalizedPhone is not null && await IsPhoneNumberTakenAsync(normalizedPhone))
-        {
-            // Register without the number instead of failing, so the endpoint cannot be asked who owns it
-            logger.LogWarning("Registration continues without the phone number: {Reason}",
-                ErrorMessages.User.PhoneNumberTaken.Code);
-            normalizedPhone = null;
-        }
-
         // Identity saves the user and the role assignment separately, so both run in one transaction:
         // a role step that fails or throws rolls the user back, leaving no role-less account that
         // blocks registering again with the same email. EnableRetryOnFailure requires a user-started
@@ -961,14 +953,5 @@ internal class AuthenticationService(
         var model = new AccountLockedModel(
             userManager.Options.Lockout.DefaultLockoutTimeSpan.ToHumanReadable(), forgotPasswordUrl);
         await templatedEmailSender.SendSafeAsync(EmailTemplateNames.AccountLocked, model, user.Email, cancellationToken);
-    }
-
-    /// <summary>
-    /// Checks whether any existing user already has the given normalized phone number.
-    /// </summary>
-    private async Task<bool> IsPhoneNumberTakenAsync(string normalizedPhone)
-    {
-        return await userManager.Users
-            .AnyAsync(u => u.PhoneNumber != null && u.PhoneNumber == normalizedPhone);
     }
 }

@@ -132,9 +132,9 @@ public class AuthController(
     /// Registers a new user account.
     /// </summary>
     /// <remarks>
-    /// The answer does not tell whether the email or phone number is already used, to prevent user enumeration.
+    /// The answer does not tell whether the email is already used, to prevent user enumeration.
     /// An email that already has an account gets the same 201 with an ID that belongs to nobody: the existing account
-    /// does not change and its owner is emailed. A phone number used by another account is left out of the new one.
+    /// does not change and its owner is emailed. Phone numbers are not unique.
     /// </remarks>
     /// <response code="201">Registration accepted: the body carries the new user's ID (see the description for an email that is already used). No Location header is sent, because the account has no anonymously readable endpoint: sign in and use GET /api/users/me</response>
     /// <response code="400">If validation fails (validation_failed), the CAPTCHA token is rejected (auth_captcha_invalid), the account cannot be created (auth_registration_invalid), or the default role could not be assigned, in which case no account is created (auth_register_role_assign_failed)</response>

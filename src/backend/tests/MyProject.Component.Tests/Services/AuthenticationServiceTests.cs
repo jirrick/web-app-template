@@ -843,37 +843,8 @@ public class AuthenticationServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Register_PhoneTaken_CreatesTheAccountWithoutThePhone()
-    {
-        _dbContext.Users.Add(new ApplicationUser
-        {
-            Id = Guid.NewGuid(),
-            UserName = "existing@example.com",
-            PhoneNumber = "+420123456789"
-        });
-        await _dbContext.SaveChangesAsync();
-        _userManager.Users.Returns(_dbContext.Users);
-        _userManager.CreateAsync(Arg.Any<ApplicationUser>(), "Password1!").Returns(callInfo =>
-        {
-            callInfo.Arg<ApplicationUser>().Id = Guid.NewGuid();
-            return IdentityResult.Success;
-        });
-        _userManager.AddToRoleAsync(Arg.Any<ApplicationUser>(), "User").Returns(IdentityResult.Success);
-
-        var result = await _sut.Register(
-            new RegisterInput("test@example.com", "Password1!", null, null, "+420123456789"));
-
-        Assert.True(result.IsSuccess);
-        await _userManager.Received(1).CreateAsync(
-            Arg.Is<ApplicationUser>(u => u.PhoneNumber == null), "Password1!");
-    }
-
-    [Fact]
     public async Task Register_NormalizesPhoneNumber()
     {
-        // Users queryable needed for phone uniqueness check
-        _userManager.Users.Returns(_dbContext.Users);
-
         var input = new RegisterInput("test@example.com", "Password1!", null, null, "+420 123 456 789");
         _userManager.CreateAsync(Arg.Any<ApplicationUser>(), "Password1!")
             .Returns(callInfo =>

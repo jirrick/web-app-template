@@ -157,9 +157,9 @@ export interface paths {
 		put?: never;
 		/**
 		 * Registers a new user account.
-		 * @description The answer does not tell whether the email or phone number is already used, to prevent user enumeration.
+		 * @description The answer does not tell whether the email is already used, to prevent user enumeration.
 		 *     An email that already has an account gets the same 201 with an ID that belongs to nobody: the existing account
-		 *     does not change and its owner is emailed. A phone number used by another account is left out of the new one.
+		 *     does not change and its owner is emailed. Phone numbers are not unique.
 		 */
 		post: operations['Auth_Register'];
 		delete?: never;
@@ -2249,7 +2249,7 @@ export interface operations {
 					'application/json': components['schemas']['UserResponse'];
 				};
 			};
-			/** @description If validation fails (validation_failed), the account no longer exists (user_not_found), the phone number is used by another account (user_phone_number_taken), or the update failed (user_update_failed) */
+			/** @description If validation fails (validation_failed), the account no longer exists (user_not_found), or the update failed (user_update_failed) */
 			400: {
 				headers: {
 					[name: string]: unknown;
