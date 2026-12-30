@@ -233,6 +233,9 @@ public class UsersControllerTests : IClassFixture<CustomWebApplicationFactory>, 
         Assert.Equal("image/webp", response.Content.Headers.ContentType?.MediaType);
         var content = await response.Content.ReadAsByteArrayAsync();
         Assert.Equal(imageBytes, content);
+        // The no-store default for the API must not replace the caching this endpoint asks for
+        Assert.False(response.Headers.CacheControl?.NoStore);
+        Assert.Equal(TimeSpan.FromSeconds(300), response.Headers.CacheControl?.MaxAge);
     }
 
     [Fact]
